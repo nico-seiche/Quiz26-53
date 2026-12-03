@@ -2,6 +2,13 @@
 // danach sehen alle das Fenster einmal wieder. Nur Einträge mit coolen Neuerungen aufnehmen.
 const CHANGELOG = [
   {
+    id: '2026-12-03',
+    title: 'Neu: Bußgelder in der StVO',
+    items: [
+      ['🚔', 'Tatbestandsnummern und Bußgelder', 'Unter jedem Paragraphen der StVO steht jetzt „Tatbestände & Bußgelder“: Tatbestandsnummer (TBNR), Regelsatz in Euro, Punkte und Fahrverbot – aus dem Katalog des Kraftfahrt-Bundesamts, Stand 08.10.2026.'],
+    ],
+  },
+  {
     id: '2026-11-29',
     title: 'Neu: Pecha Kucha',
     items: [
