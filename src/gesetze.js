@@ -34,6 +34,26 @@ const LOADERS = {
   aufenthg_2004: () => require('./gesetze/aufenthg_2004.json'),
 };
 
+// StVO: Tatbestandsnummern und Regelsätze (Kraftfahrt-Bundesamt) je Paragraph als Feld "tbk" ergänzen.
+// Erzeugt mit scripts/build-stvo-tatbestaende.js; der Text des Gesetzes bleibt unverändert.
+function withTatbestaende(loader, file) {
+  let cache = null;
+  return () => {
+    if (!cache) {
+      const law = loader();
+      const tbk = require(file);
+      cache = {
+        ...law,
+        tbkStand: tbk.stand,
+        tbkSource: tbk.source,
+        items: law.items.map((it) => (it.type === 'par' && tbk.items[it.num] ? { ...it, tbk: tbk.items[it.num] } : it)),
+      };
+    }
+    return cache;
+  };
+}
+LOADERS.stvo_2013 = withTatbestaende(LOADERS.stvo_2013, './gesetze/stvo_tatbestaende.json');
+
 const router = express.Router();
 router.use(requireAuth);
 

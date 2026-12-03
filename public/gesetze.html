@@ -107,6 +107,19 @@
     .related { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: -.4rem 0 1.1rem; font-size: .85rem; color: var(--muted); }
     .related button { padding: .2rem .65rem; border: 1px solid var(--tile-border); border-radius: 999px; background: var(--card); color: var(--link); font-size: .85rem; font-weight: 800; cursor: pointer; box-shadow: none; }
     .related button:hover, .related button[aria-current="true"] { background: var(--primary-grad); color: #fff; border-color: transparent; }
+    /* Tatbestandsnummern und Regelsätze (StVO) */
+    details.tbk { margin: 1.4rem 0 .4rem; border: 1px solid var(--tile-border); border-radius: 14px; background: var(--card); }
+    details.tbk > summary { cursor: pointer; padding: .7rem .9rem; font-weight: 800; }
+    .tbk-list { padding: 0 .9rem .6rem; }
+    .tbk-row { display: grid; grid-template-columns: 4.6rem 1fr auto; gap: .2rem .7rem; align-items: start; padding: .55rem 0; border-top: 1px solid var(--border); }
+    .tbk-nr { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--link); }
+    .tbk-text { overflow-wrap: anywhere; line-height: 1.4; }
+    .tbk-meta { font-size: .78rem; color: var(--muted); margin-top: .15rem; }
+    .tbk-pay { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tbk-pay strong { display: block; font-size: 1.05rem; }
+    .tbk-pay span { display: block; font-size: .78rem; color: var(--muted); }
+    .tbk-note { margin: .3rem 0 0; padding: .5rem 0 0; border-top: 1px solid var(--border); font-size: .78rem; color: var(--muted); }
+    @media (max-width: 520px) { .tbk-row { grid-template-columns: 1fr auto; } .tbk-nr { grid-column: 1 / -1; } }
     .law-crumb { font-size: .82rem; color: var(--muted); margin-bottom: .6rem; line-height: 1.4; }
     .par-head { display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; margin-bottom: 1.1rem; }
     .par-num { font-size: 2rem; font-weight: 900; background: var(--primary-grad); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -.02em; }
@@ -426,6 +439,22 @@
       </div>`;
     }
 
+    // Tatbestandsnummern (TBNR) und Regelsätze aus dem Tatbestandskatalog des Kraftfahrt-Bundesamts (nur StVO)
+    const euro = (n) => `${n.toLocaleString('de-DE', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })} €`;
+    function tbkHtml(p) {
+      if (!p.tbk || !p.tbk.length) return '';
+      const rows = p.tbk.map(([nr, text, eur, pts, fv, norm, bkat]) => {
+        const fvText = fv ? `${parseInt(fv, 10)} ${parseInt(fv, 10) === 1 ? 'Monat' : 'Monate'} Fahrverbot` : '';
+        const extra = [pts ? `${pts} ${pts === 1 ? 'Punkt' : 'Punkte'}` : '', fvText].filter(Boolean).join(' · ');
+        return `<div class="tbk-row"><span class="tbk-nr" title="Tatbestandsnummer">${escapeHtml(nr)}</span>
+          <div><div class="tbk-text">${escapeHtml(text)}</div><div class="tbk-meta">${escapeHtml(norm)}${bkat ? ` · BKat ${escapeHtml(bkat)}` : ''}</div></div>
+          <div class="tbk-pay"><strong>${euro(eur)}</strong>${extra ? `<span>${escapeHtml(extra)}</span>` : '<span>&nbsp;</span>'}</div></div>`;
+      }).join('');
+      const n = p.tbk.length;
+      return `<details class="tbk" ${n <= 6 ? 'open' : ''}><summary>🚔 Tatbestände &amp; Bußgelder (${n})</summary><div class="tbk-list">${rows}
+        <p class="tbk-note">Tatbestandsnummer (TBNR), Regelsatz in Euro, Punkte im Fahreignungsregister und Regelfahrverbot laut <a href="${escapeHtml(law.tbkSource || '#')}" target="_blank" rel="noopener">Tatbestandskatalog des Kraftfahrt-Bundesamts</a>, Stand ${escapeHtml(law.tbkStand || '')}. Regelsätze gelten für fahrlässiges Handeln ohne Besonderheiten; Verwarnungsgeld bis 55 €. Bei Vorsatz, Voreintragungen oder Gefährdung kann es mehr werden.</p></div></details>`;
+    }
+
     // Formvorschriften: Sätze mit Schriftform, Begründung, Belehrung/Benachrichtigung, Dokumentation, Anordnungsvorbehalten – Wortlaut unverändert aus dem Gesetz
     const FORM_LAWS = ['polg-nrw', 'pog-nrw'];
     const FORM_CATS = [
@@ -483,6 +512,7 @@
         <div class="par-head"><span class="par-num">${U()} ${current.num}</span>${current.title ? `<h2 class="par-title">${highlight(escapeHtml(current.title))}</h2>` : ''}<button type="button" class="fav-btn" data-fav aria-pressed="${isFav(law.slug, current.num)}">${isFav(law.slug, current.num) ? '★ Favorit' : '☆ Merken'}</button><button type="button" class="fav-btn" id="pen-toggle" style="margin-left:.4rem" aria-pressed="${DocsPen.ui.open}" title="Mit dem Apple Pencil im Text markieren und kommentieren">✏️ Pencil</button></div>
         ${relatedHtml(current)}
         ${linesHtml(current.text)}
+        ${tbkHtml(current)}
         ${formHtml(current)}
         ${paraNoteHtml()}
         ${current.notes.length ? `<details class="notes"><summary>Änderungshistorie (${current.notes.length})</summary>${current.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</details>` : ''}`;
