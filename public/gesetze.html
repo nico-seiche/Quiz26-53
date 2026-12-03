@@ -876,7 +876,7 @@
       const prevState = law && current && pane === 'read' ? { slug: law.slug, num: current.num } : null;
       favMode = false;
       $('#favs').hidden = true;
-      if (!cache.has(slug)) cache.set(slug, await api(`/api/gesetze/${slug}`));
+      if (!cache.has(slug)) cache.set(slug, await api(`/api/gesetze/${slug}?v=2`));
       law = cache.get(slug);
       pars = law.items.filter((i) => i.type === 'par');
       buildOtherLaw();
@@ -923,7 +923,7 @@
       l._by = new Map(l._pars.map((p) => [p.num, p]));
     }
     async function lawFor(slug) {
-      if (!cache.has(slug)) cache.set(slug, await api(`/api/gesetze/${slug}`));
+      if (!cache.has(slug)) cache.set(slug, await api(`/api/gesetze/${slug}?v=2`));
       const l = cache.get(slug);
       prepareLaw(l);
       return l;
