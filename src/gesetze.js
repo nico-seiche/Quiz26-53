@@ -36,12 +36,12 @@ const LOADERS = {
 
 // StVO: Tatbestandsnummern und Regelsätze (Kraftfahrt-Bundesamt) je Paragraph als Feld "tbk" ergänzen.
 // Erzeugt mit scripts/build-stvo-tatbestaende.js; der Text des Gesetzes bleibt unverändert.
-function withTatbestaende(loader, file) {
+function withTatbestaende(loader, loadTbk) {
   let cache = null;
   return () => {
     if (!cache) {
       const law = loader();
-      const tbk = require(file);
+      const tbk = loadTbk();
       cache = {
         ...law,
         tbkStand: tbk.stand,
@@ -52,7 +52,8 @@ function withTatbestaende(loader, file) {
     return cache;
   };
 }
-LOADERS.stvo_2013 = withTatbestaende(LOADERS.stvo_2013, './gesetze/stvo_tatbestaende.json');
+// Literaler require-Pfad: nur so nimmt Vercel die Datei in die Funktion auf
+LOADERS.stvo_2013 = withTatbestaende(LOADERS.stvo_2013, () => require('./gesetze/stvo_tatbestaende.json'));
 
 const router = express.Router();
 router.use(requireAuth);
