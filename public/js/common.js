@@ -176,7 +176,7 @@ function profileLink(name, inner) {
 }
 
 // Spaß-Badges hinter dem Namen (Bestenliste). Schlüssel: Nutzername in Kleinbuchstaben.
-const USER_BADGES = { emely: 'Spielen lieber Kahoot', buket: 'Spielen lieber Kahoot' };
+const USER_BADGES = { emely: 'Spielen lieber Kahoot', buket: 'Spielen lieber Kahoot', monaperko: 'Spielen lieber Kahoot' };
 function userBadge(name) {
   const text = USER_BADGES[String(name || '').toLowerCase()];
   return text ? ` <span class="user-badge" title="${escapeHtml(text)}">🎮 ${escapeHtml(text)}</span>` : '';
