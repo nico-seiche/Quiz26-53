@@ -2,6 +2,14 @@
 // danach sehen alle das Fenster einmal wieder. Nur Einträge mit coolen Neuerungen aufnehmen.
 const CHANGELOG = [
   {
+    id: '2026-12-04-jahre',
+    title: 'Neu: Bestenliste nach Jahren',
+    items: [
+      ['📅', 'Jahreswertung', 'Die Bestenliste zeigt jetzt das laufende Jahr und startet am 1. Januar wieder bei 0. Oben wählst du „Kompletter Zeitraum“, 2026 und/oder 2027 – mehrere Jahre zusammen werden addiert.'],
+      ['🏅', 'Alte Punkte bleiben', 'Deine Punkte aus früheren Jahren siehst du weiterhin: einfach das Jahr antippen. Dein Level zählt wie bisher alle Punkte.'],
+    ],
+  },
+  {
     id: '2026-12-03',
     title: 'Neu: Bußgelder in der StVO',
     items: [
