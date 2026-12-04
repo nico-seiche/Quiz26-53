@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('./db');
 const { requireAuth } = require('./auth');
-const { MIN_PLAYERS_FOR_SCORING, SINCE_RESET } = require('./config');
+const { MIN_PLAYERS_FOR_SCORING, SINCE_RESET, NOT_HIDDEN } = require('./config');
 
 const router = express.Router();
 const LIMIT = 200;
@@ -30,6 +30,7 @@ router.get('/', requireAuth, async (req, res) => {
       FROM quiz.users u
       LEFT JOIN quiz.game_results r
         ON r.user_id = u.id AND r.player_count >= $1 AND ($2::int[] IS NULL OR r.subject_id = ANY($2)) AND ${SINCE_RESET}
+      WHERE ${NOT_HIDDEN}
       GROUP BY u.id
     )`;
   const params = [MIN_PLAYERS_FOR_SCORING, subjectIds];
@@ -37,8 +38,8 @@ router.get('/', requireAuth, async (req, res) => {
     `${ranked} SELECT id, username, points, games, rank FROM ranked ORDER BY points DESC, lower(username) LIMIT ${LIMIT}`,
     params,
   );
-  const [{ count }] = await db.query('SELECT COUNT(*)::int AS count FROM quiz.users');
-  const me = await db.one(`${ranked} SELECT points, games, rank FROM ranked WHERE id = $3`, [...params, req.user.id]);
+  const [{ count }] = await db.query(`SELECT COUNT(*)::int AS count FROM quiz.users u WHERE ${NOT_HIDDEN}`);
+  const me = (await db.one(`${ranked} SELECT points, games, rank FROM ranked WHERE id = $3`, [...params, req.user.id])) || { points: 0, games: 0, rank: null };   // ausgeblendete Testkonten stehen nicht in der Liste
 
   // Platz vor meinem letzten gewerteten Spiel: so erkennt man Aufsteiger
   const last = await db.one(`
@@ -53,10 +54,11 @@ router.get('/', requireAuth, async (req, res) => {
         FROM quiz.users u
         LEFT JOIN quiz.game_results r
           ON r.user_id = u.id AND r.player_count >= $1 AND ($2::int[] IS NULL OR r.subject_id = ANY($2)) AND r.played_at < $4 AND ${SINCE_RESET}
+        WHERE ${NOT_HIDDEN}
         GROUP BY u.id
       ) SELECT rank FROM ranked WHERE id = $3
     `, [MIN_PLAYERS_FOR_SCORING, subjectIds, req.user.id, last.at]);
-    me.prevRank = before.rank;
+    me.prevRank = before ? before.rank : null;
   }
 
   res.json({
