@@ -25,7 +25,11 @@ function streakBonus(streak) {
 // Rangliste: zählt nur Spiele ab dem Stichtag aus quiz.app_settings (Reset ohne Löschen, siehe Migration 022)
 const SINCE_RESET = `r.played_at >= COALESCE((SELECT value::timestamptz FROM quiz.app_settings WHERE key = 'leaderboard_since'), '-infinity'::timestamptz)`;
 
+// Testkonten, die nicht in der Bestenliste erscheinen (Nutzername in Kleinbuchstaben; Konto und Punkte bleiben unverändert)
+const LEADERBOARD_HIDDEN = ['nicotest', 'nicotest2'];
+const NOT_HIDDEN = `lower(u.username) NOT IN (${LEADERBOARD_HIDDEN.map((n) => `'${n.replace(/[^a-z0-9_]/g, '')}'`).join(', ')})`;
+
 module.exports = {
-  SINCE_RESET, MIN_PLAYERS_FOR_SCORING, STREAK_BONUS_PER_STEP, STREAK_BONUS_MAX, TEAM_COUNT, MIN_PLAYERS_PER_TEAM, streakBonus,
+  SINCE_RESET, NOT_HIDDEN, MIN_PLAYERS_FOR_SCORING, STREAK_BONUS_PER_STEP, STREAK_BONUS_MAX, TEAM_COUNT, MIN_PLAYERS_PER_TEAM, streakBonus,
   POINTS_PER_LEVEL, levelInfo,
 };
