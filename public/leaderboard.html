@@ -22,6 +22,7 @@
     <span id="me"></span>
   </header>
   <main>
+    <div class="tabs" id="years" role="group" aria-label="Zeitraum wählen"></div>
     <div class="tabs" id="tabs" role="group" aria-label="Wertung wählen"></div>
     <p class="muted" id="multi-hint" style="margin:-.3rem 0 .8rem;font-size:.9rem"></p>
     <p class="error" id="error"></p>
@@ -36,6 +37,9 @@
   <script>
     // Auswahl: leer = Gesamt, sonst die gewählten Fächer (Punkte werden zusammengerechnet)
     let sel = (new URLSearchParams(location.search).get('subject') || '').split(',').filter((x) => /^\d+$/.test(x));
+    // Zeitraum: null = beim ersten Laden entscheidet der Server (laufendes Jahr); [] = kompletter Zeitraum; sonst die gewählten Jahre (addiert)
+    const yparam = new URLSearchParams(location.search).get('year');
+    let ysel = yparam === null ? null : yparam === 'all' ? [] : yparam.split(',').filter((x) => /^\d{4}$/.test(x));
     let myName = '';
 
     const nf = (n) => n.toLocaleString('de-DE');
@@ -57,21 +61,28 @@
 
     function render(d) {
       sel = d.selected === 'all' ? [] : d.selected.map(String);
+      ysel = d.selectedYears === 'all' ? [] : d.selectedYears.map(String);
+      $('#years').innerHTML = [
+        `<button type="button" aria-pressed="${ysel.length === 0}" class="${ysel.length === 0 ? 'active' : ''}" data-yall="1">📅 Kompletter Zeitraum</button>`,
+        ...d.years.map((y) => `<button type="button" aria-pressed="${ysel.includes(String(y))}" class="${ysel.includes(String(y)) ? 'active' : ''}" data-year="${y}">${y}</button>`),
+      ].join('');
+      const period = ysel.length === 0 ? '' : ` ${ysel.length > 1 ? 'in den Jahren' : 'im Jahr'} ${ysel.join(' + ')}`;
       const same = (ids) => ids.length === sel.length && ids.every((i) => sel.includes(String(i)));
       $('#tabs').innerHTML = [
         `<button type="button" aria-pressed="${sel.length === 0}" class="${sel.length === 0 ? 'active' : ''}" data-all="1">Gesamt</button>`,
         ...(d.groups || []).map((g) => `<button type="button" aria-pressed="${same(g.ids)}" class="${same(g.ids) ? 'active' : ''}" data-group="${g.ids.join(',')}">⚖️ ${escapeHtml(g.name)}</button>`),
         ...d.subjects.map((x) => `<button type="button" aria-pressed="${sel.includes(String(x.id))}" class="${sel.includes(String(x.id)) ? 'active' : ''}" data-subject="${x.id}">${escapeHtml(x.name)}</button>`),
       ].join('');
-      $('#multi-hint').textContent = sel.length > 1 ? `${sel.length} Fächer zusammen – die Punkte werden addiert.` : 'Tipp: Mehrere Fächer antippen, dann werden ihre Punkte zusammengerechnet.';
+      $('#multi-hint').textContent = (sel.length > 1 ? `${sel.length} Fächer zusammen – die Punkte werden addiert.` : 'Tipp: Mehrere Fächer antippen, dann werden ihre Punkte zusammengerechnet.')
+        + (ysel.length > 1 ? ` Jahre ${ysel.join(' + ')} zusammen.` : '');
 
       const names = sel.map((id) => d.subjects.find((x) => String(x.id) === id).name);
       const grp = (d.groups || []).find((g) => same(g.ids));
       const scope = sel.length === 0 ? 'insgesamt' : grp ? `in den ${grp.name}n` : `in ${names.length > 2 ? `${names.length} Fächern (${names.join(' + ')})` : names.join(' + ')}`;
       $('#summary').innerHTML = d.me.points > 0
         ? `<div class="stat-total">Platz ${d.me.rank}</div>
-           <div class="muted">von ${d.userCount} · ${nf(d.me.points)} Punkte ${scope} · ${d.me.games} ${d.me.games === 1 ? 'Spiel' : 'Spiele'}</div>`
-        : `<strong>Du hast ${scope} noch keine gewerteten Punkte.</strong>
+           <div class="muted">von ${d.userCount} · ${nf(d.me.points)} Punkte ${scope}${period} · ${d.me.games} ${d.me.games === 1 ? 'Spiel' : 'Spiele'}</div>`
+        : `<strong>Du hast ${scope}${period} noch keine gewerteten Punkte.</strong>
            <div class="muted">Spiele ein Quiz mit mindestens ${d.minPlayers} Teilnehmern, dann erscheinst du hier mit deinen Punkten.</div>`;
 
       let html = d.entries.map(rowHtml).join('');
@@ -80,18 +91,38 @@
         html += `<li class="lb-gap muted" aria-hidden="true">…</li>` + rowHtml({ ...d.me, username: myName, isMe: true });
       }
       $('#list').innerHTML = html;
-      $('#rule').textContent = `Alle registrierten Nutzer · gewertet werden nur Spiele mit mindestens ${d.minPlayers} Teilnehmern.`;
+      $('#rule').textContent = `Alle registrierten Nutzer · gewertet werden nur Spiele mit mindestens ${d.minPlayers} Teilnehmern. Jede Jahreswertung beginnt am 1. Januar bei 0, die Punkte der früheren Jahre bleiben unter „Zeitraum“ abrufbar.`;
     }
 
     async function load() {
       $('#error').textContent = '';
       try {
-        render(await api(`/api/leaderboard?subject=${sel.length ? sel.join(',') : 'all'}`));
+        render(await api(`/api/leaderboard?subject=${sel.length ? sel.join(',') : 'all'}${ysel === null ? '' : `&year=${ysel.length ? ysel.join(',') : 'all'}`}`));
       } catch (err) {
+        if (ysel && ysel.length) { ysel = null; return load(); }  // ungültiges Jahr in der Adresse
         if (sel.length) { sel = []; return load(); }  // ungültiges Fach in der Adresse
         $('#error').textContent = err.message;
       }
     }
+
+    function syncUrl() {
+      const q = [];
+      if (sel.length) q.push(`subject=${sel.join(',')}`);
+      if (ysel !== null) q.push(`year=${ysel.length ? ysel.join(',') : 'all'}`);
+      history.replaceState(null, '', q.length ? `/leaderboard?${q.join('&')}` : '/leaderboard');
+    }
+
+    $('#years').addEventListener('click', (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.yall) ysel = [];
+      else if (t.dataset.year) {
+        ysel = ysel.includes(t.dataset.year) ? ysel.filter((x) => x !== t.dataset.year) : [...(ysel || []), t.dataset.year].sort();
+        if (!ysel.length) ysel = [];   // letztes Jahr abgewählt → kompletter Zeitraum
+      }
+      syncUrl();
+      load();
+    });
 
     $('#tabs').addEventListener('click', (e) => {
       const t = e.target.closest('button');
@@ -99,7 +130,7 @@
       if (t.dataset.all) sel = [];
       else if (t.dataset.group) { const ids = t.dataset.group.split(','); sel = ids.every((i) => sel.includes(i)) && ids.length === sel.length ? [] : ids; }
       else if (t.dataset.subject) sel = sel.includes(t.dataset.subject) ? sel.filter((x) => x !== t.dataset.subject) : [...sel, t.dataset.subject];
-      history.replaceState(null, '', sel.length ? `/leaderboard?subject=${sel.join(',')}` : '/leaderboard');
+      syncUrl();
       load();
     });
 
