@@ -175,6 +175,13 @@ function profileLink(name, inner) {
   return `<a class="profile-link" href="/user?name=${encodeURIComponent(name)}">${inner}</a>`;
 }
 
+// Spaß-Badges hinter dem Namen (Bestenliste). Schlüssel: Nutzername in Kleinbuchstaben.
+const USER_BADGES = { emely: 'Spielen lieber Kahoot', buket: 'Spielen lieber Kahoot' };
+function userBadge(name) {
+  const text = USER_BADGES[String(name || '').toLowerCase()];
+  return text ? ` <span class="user-badge" title="${escapeHtml(text)}">🎮 ${escapeHtml(text)}</span>` : '';
+}
+
 function mountNav(active, me) {
   document.body.classList.add('has-nav');
   const items = [
