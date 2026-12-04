@@ -175,11 +175,13 @@ function profileLink(name, inner) {
   return `<a class="profile-link" href="/user?name=${encodeURIComponent(name)}">${inner}</a>`;
 }
 
-// Spaß-Badges hinter dem Namen (Bestenliste). Schlüssel: Nutzername in Kleinbuchstaben.
-const USER_BADGES = { emely: 'Spielen lieber Kahoot', buket: 'Spielen lieber Kahoot' };
+// Spaß-Badges hinter dem Namen (Bestenliste). Schlüssel: Nutzername in Kleinbuchstaben; "until": danach verschwindet das Badge von selbst.
+const KAHOOT_BADGE = { text: 'Spielen lieber Kahoot', until: '2026-12-04T20:07:00Z' };   // 12 Stunden ab 04.12.2026, 09:07 Uhr MEZ
+const USER_BADGES = { emely: KAHOOT_BADGE, buket: KAHOOT_BADGE, monaperko: KAHOOT_BADGE };
 function userBadge(name) {
-  const text = USER_BADGES[String(name || '').toLowerCase()];
-  return text ? ` <span class="user-badge" title="${escapeHtml(text)}">🎮 ${escapeHtml(text)}</span>` : '';
+  const b = USER_BADGES[String(name || '').toLowerCase()];
+  if (!b || (b.until && Date.now() > Date.parse(b.until))) return '';
+  return ` <span class="user-badge" title="${escapeHtml(b.text)}">🎮 ${escapeHtml(b.text)}</span>`;
 }
 
 function mountNav(active, me) {
