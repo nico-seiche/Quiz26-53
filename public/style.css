@@ -392,6 +392,8 @@ body.has-nav main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0p
 .profile-card .avatar { box-shadow: 0 0 0 4px rgba(124, 77, 255, .25), 0 8px 18px rgba(91, 77, 232, .3); }
 .lb-name { display: flex; align-items: center; gap: .6rem; }
 .lb-name .lb-text { overflow: hidden; text-overflow: ellipsis; }
+.lb-name { flex-wrap: wrap; row-gap: .15rem; }
+.user-badge { flex: none; display: inline-block; padding: .05rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, #8b5cf6 16%, var(--bg)); border: 1px solid color-mix(in srgb, #8b5cf6 45%, var(--border)); color: var(--text); }
 
 /* Statistik im Dashboard */
 .stat-total { font-size: 2.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
