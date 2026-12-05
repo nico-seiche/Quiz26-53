@@ -175,9 +175,9 @@ function profileLink(name, inner) {
   return `<a class="profile-link" href="/user?name=${encodeURIComponent(name)}">${inner}</a>`;
 }
 
-// Spaß-Badges hinter dem Namen (Bestenliste). Schlüssel: Nutzername in Kleinbuchstaben; "until": danach verschwindet das Badge von selbst.
-const KAHOOT_BADGE = { text: 'Spielt lieber Kahoot', until: '2026-12-04T20:07:00Z' };   // 12 Stunden ab 04.12.2026, 09:07 Uhr MEZ
-const USER_BADGES = { emely: KAHOOT_BADGE, buket: KAHOOT_BADGE, monaperko: KAHOOT_BADGE };
+// Spaß-Badges hinter dem Namen (Bestenliste). Eintrag: Nutzername in Kleinbuchstaben → { text, until }; "until" (ISO-Zeit, optional):
+// danach verschwindet das Badge von selbst. Beispiel: emely: { text: 'Text', until: '2027-01-01T12:00:00Z' }
+const USER_BADGES = {};
 function userBadge(name) {
   const b = USER_BADGES[String(name || '').toLowerCase()];
   if (!b || (b.until && Date.now() > Date.parse(b.until))) return '';
