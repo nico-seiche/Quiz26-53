@@ -286,6 +286,16 @@ ZEIT: 20                 (5–120 s, optional)
 
 Mehrere `[x]` = Mehrfachauswahl; 2–4 Antworten; Umfragen ohne `[x]`. Tolerant gegenüber Markdown-Sternen, Codeblöcken, „Frage 3:“, „- [x]“ und „A)“ vor Antworten. Neues Quiz: Fragen landen im Editor (Titel/Fach nur, wenn leer), bestehendes Quiz: Fragen werden über `POST /api/quizzes/:id/questions` angehängt.
 
+## Reise (Lektionen-Pfad, vorerst nur für „Nico“)
+
+Duolingo-artiger Lernpfad unter `/journey` (Kachel „Reise“ auf der Startseite, nur für den Nutzer `nico` sichtbar; die API `/api/journey` antwortet allen anderen mit 404).
+
+- Tabellen (Migration `038_journey.sql`): `journey_lessons` (Fach, Position, Titel, `tasks` als JSON `[{text, answers[], correct:[Index…]}]`), `journey_progress` (Sterne, Durchläufe je Nutzer/Lektion), `journey_streaks` (Serie, Rekord, Freezes).
+- Lektionen werden der Reihe nach freigeschaltet. Sterne: 0 Fehler = 3, bis 2 Fehler = 2, sonst 1. Falsch beantwortete Aufgaben kommen am Ende nochmal.
+- Serie (Zeitzone Berlin): Pro Tag zählt eine abgeschlossene Lektion. Wird genau ein Tag verpasst und ist ein Freeze (❄️) übrig, wird er verbraucht und die Serie bleibt. Sonst fällt sie auf 0. Alle 7 Serientage gibt es +1 Freeze (max. 2, Start mit 1).
+- Aktuell: nur Fach Politik, 7 Platzhalter-Lektionen aus den Quizfragen. Echte Aufgaben später in `journey_lessons.tasks` ersetzen/ergänzen; weitere Fächer = weitere Zeilen mit anderer `subject_id`.
+- Avatar: Platzhalter `#avatar` (Kopfbereich) und `.j-you` (Marker an der aktuellen Lektion) in `public/journey.html`.
+
 ## Rangliste zurücksetzen
 
 Die Bestenliste (und der Platz im Profil) zählt nur Spiele ab dem Stichtag `leaderboard_since` in `quiz.app_settings` (Migration `022_leaderboard_reset.sql`). Gespeicherte Spielergebnisse, Level, Profil-Statistik und Erfolge bleiben unberührt. Neuer Reset: `UPDATE quiz.app_settings SET value = now()::text WHERE key = 'leaderboard_since';`

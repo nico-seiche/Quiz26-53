@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <script>try{var d=document.documentElement,t=localStorage.getItem("theme"),m=localStorage.getItem("motion");if(t)d.dataset.theme=t;if(m==="off"||(m==="auto"&&matchMedia("(prefers-reduced-motion: reduce)").matches))d.classList.add("reduce-motion")}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quiz">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+  <title>Quiz – Reise</title>
+  <link rel="stylesheet" href="/style.css?v=23">
+  <style>
+    .j-top { display: flex; align-items: center; gap: .9rem; }
+    /* Platz für den Avatar (kommt später): hier einfach den Inhalt von .j-avatar austauschen */
+    .j-avatar { flex: none; width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; background: var(--bg); border: 2px dashed var(--border); }
+    .j-stats { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .3rem; }
+    .j-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border-radius: 999px; font-weight: 800; font-size: .95rem; background: var(--bg); border: 1px solid var(--border); }
+    .j-chip.fire { background: #fff1e0; border-color: #fdba74; color: #9a3412; }
+    :root[data-theme="dark"] .j-chip.fire { background: #3a2410; color: #fdba74; }
+    .j-chip.ice { background: #e6f4ff; border-color: #93c5fd; color: #1e40af; }
+    :root[data-theme="dark"] .j-chip.ice { background: #11263f; color: #93c5fd; }
+    .j-note { margin: .1rem 0 0; font-size: .88rem; color: var(--muted); }
+    .j-note.warn { color: var(--danger); font-weight: 700; }
+    .j-note.good { color: var(--ok); font-weight: 700; }
+    .j-subject { margin: 1.2rem 0 .2rem; font-size: 1.25rem; }
+    /* Pfad: Stationen im Zickzack */
+    .j-path { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .6rem 0 6rem; }
+    .j-node { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 15rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); cursor: pointer; text-align: center; }
+    .j-node:nth-child(4n+2) { transform: translateX(2.2rem); }
+    .j-node:nth-child(4n+3) { transform: translateX(3.4rem); }
+    .j-node:nth-child(4n+4) { transform: translateX(2.2rem); }
+    .j-node:hover:not(:disabled) { transform: translateY(-1px); }
+    .j-node:nth-child(4n+2):hover:not(:disabled) { transform: translate(2.2rem, -1px); }
+    .j-node:nth-child(4n+3):hover:not(:disabled) { transform: translate(3.4rem, -1px); }
+    .j-node:nth-child(4n+4):hover:not(:disabled) { transform: translate(2.2rem, -1px); }
+    .j-dot { width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.9rem; font-weight: 900; color: #fff; background: var(--primary-grad); box-shadow: 0 6px 0 rgba(67, 56, 202, .55), var(--glow); }
+    .j-node.done .j-dot { background: linear-gradient(135deg, #fbbf24, #f59e0b); box-shadow: 0 6px 0 rgba(180, 83, 9, .55); }
+    .j-node.locked { cursor: default; }
+    .j-node.locked .j-dot { background: var(--bg); color: var(--muted); box-shadow: 0 6px 0 var(--border); border: 2px solid var(--border); }
+    .j-node.current .j-dot { animation: j-pulse 1.8s ease-in-out infinite; }
+    .reduce-motion .j-node.current .j-dot { animation: none; }
+    @keyframes j-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+    .j-label { margin-top: .55rem; font-weight: 800; font-size: .95rem; line-height: 1.25; }
+    .j-node.locked .j-label { color: var(--muted); font-weight: 600; }
+    .j-meta { font-size: .78rem; color: var(--muted); }
+    .j-stars { letter-spacing: .1em; font-size: .95rem; }
+    .j-you { position: absolute; top: -1.1rem; right: calc(50% - 4.2rem); width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem; background: var(--card); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+    /* Lektion */
+    #player { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--card); padding-top: env(safe-area-inset-top, 0px); }
+    .p-bar { display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; }
+    .p-close { flex: none; width: 2.6rem; padding: .4rem 0; font-size: 1.2rem; text-align: center; }
+    .p-progress { flex: 1; height: .8rem; border-radius: 999px; background: var(--bg); overflow: hidden; }
+    .p-progress > span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #86efac); transition: width .3s; }
+    .reduce-motion .p-progress > span { transition: none; }
+    .p-body { flex: 1; overflow: auto; padding: .6rem 1.1rem 1rem; max-width: 640px; width: 100%; margin: 0 auto; }
+    .p-q { font-size: 1.35rem; font-weight: 800; line-height: 1.3; margin: .4rem 0 .4rem; overflow-wrap: anywhere; }
+    .p-hint { color: var(--muted); font-size: .9rem; margin-bottom: .9rem; }
+    .p-ans { display: block; width: 100%; text-align: left; padding: .85rem 1rem; margin-bottom: .6rem; border: 2px solid var(--border); border-radius: 14px; background: var(--card); font-weight: 600; box-shadow: 0 3px 0 var(--border); overflow-wrap: anywhere; }
+    .p-ans.sel { border-color: var(--primary); background: var(--bg); box-shadow: 0 3px 0 var(--primary); }
+    .p-ans.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card)); box-shadow: 0 3px 0 var(--ok); }
+    .p-ans.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--card)); box-shadow: 0 3px 0 var(--danger); }
+    .p-ans:disabled { opacity: 1; cursor: default; }
+    .p-foot { padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom, 0px)); border-top: 2px solid transparent; }
+    .p-foot.right { background: color-mix(in srgb, var(--ok) 16%, var(--card)); border-color: var(--ok); }
+    .p-foot.wrong { background: color-mix(in srgb, var(--danger) 13%, var(--card)); border-color: var(--danger); }
+    .p-foot-in { max-width: 640px; margin: 0 auto; }
+    .p-msg { font-weight: 800; margin: 0 0 .6rem; min-height: 1.4em; }
+    .p-foot.right .p-msg { color: var(--ok); }
+    .p-foot.wrong .p-msg { color: var(--danger); }
+    .p-go { width: 100%; padding: .85rem; font-size: 1.05rem; }
+    .p-result { text-align: center; padding: 2rem 1rem; }
+    .p-result .big { font-size: 3.2rem; letter-spacing: .15em; margin: .6rem 0; }
+    .p-result h2 { margin: .3rem 0; }
+    .p-streak { display: inline-block; margin: .6rem 0; padding: .5rem 1rem; border-radius: 999px; font-weight: 900; background: #fff1e0; color: #9a3412; border: 1px solid #fdba74; }
+    :root[data-theme="dark"] .p-streak { background: #3a2410; color: #fdba74; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand brand-logo" href="/dashboard" aria-label="Quiz – Startseite"><img src="/icons/logo.svg" alt="" width="32" height="32"></a>
+    <strong>🗺️ Reise</strong>
+    <span id="me"></span>
+  </header>
+  <main>
+    <p class="error" id="error"></p>
+    <div class="card">
+      <div class="j-top">
+        <div class="j-avatar" id="avatar" aria-label="Dein Avatar (kommt später)">🧑‍🎓</div>
+        <div>
+          <div class="j-stats" id="stats"></div>
+          <p class="j-note" id="note"></p>
+        </div>
+      </div>
+    </div>
+    <div id="journey"></div>
+  </main>
+  <div id="player" hidden></div>
+  <script src="/js/changelog.js"></script>
+  <script src="/js/common.js"></script>
+  <script>
+    let data = null;
+    const days = (n) => `${n} ${n === 1 ? 'Tag' : 'Tage'}`;
+
+    function showStreak(s) {
+      $('#stats').innerHTML = `
+        <span class="j-chip fire" title="Lerntage in Folge">🔥 ${days(s.current)}</span>
+        <span class="j-chip ice" title="Serien-Freeze: rettet genau einen verpassten Tag. Alle 7 Serientage gibt es einen neuen (höchstens ${s.freezeMax}).">❄️ ${s.freezes}/${s.freezeMax}</span>
+        ${s.best > 0 ? `<span class="j-chip" title="Längste Serie">🏆 ${days(s.best)}</span>` : ''}`;
+      let note = ['', ''];
+      if (s.lostDays > 0) note = [`Deine Serie von ${days(s.lostDays)} ist leider beendet. Heute startest du neu!`, 'warn'];
+      else if (s.frozenYesterday) note = ['❄️ Ein Freeze hat gestern deine Serie gerettet. Lerne heute, damit sie weiterläuft.', 'warn'];
+      else if (s.atRisk) note = ['Lerne heute eine Lektion, sonst endet deine Serie (oder ein Freeze wird verbraucht).', 'warn'];
+      else if (s.doneToday) note = [`Heute geschafft! Nächster Freeze in ${days(s.nextFreezeIn)}.`, 'good'];
+      else note = ['Schließe eine Lektion ab und starte deine Serie.', ''];
+      $('#note').textContent = note[0];
+      $('#note').className = `j-note ${note[1]}`;
+    }
+
+    function render() {
+      showStreak(data.streak);
+      if (!data.subjects.length) { $('#journey').innerHTML = '<div class="card muted">Noch keine Lektionen vorhanden.</div>'; return; }
+      $('#journey').innerHTML = data.subjects.map((s) => {
+        const cur = s.lessons.find((l) => l.unlocked && !l.stars);
+        return `<h2 class="j-subject">${escapeHtml(s.icon || '📘')} ${escapeHtml(s.name)}</h2>
+          <div class="j-path">${s.lessons.map((l, i) => {
+    const cls = l.stars ? 'done' : l.unlocked ? 'current' : 'locked';
+    const dot = l.stars ? '✓' : l.unlocked ? '▶' : '🔒';
+    return `<button type="button" class="j-node ${cls}" data-lesson="${l.id}" ${l.unlocked ? '' : 'disabled'} aria-label="Lektion ${i + 1}: ${escapeHtml(l.title)}">
+              ${cur && cur.id === l.id ? '<span class="j-you" title="Hier bist du (Avatar kommt später)">🧑‍🎓</span>' : ''}
+              <span class="j-dot">${dot}</span>
+              <span class="j-label">${escapeHtml(l.title)}</span>
+              ${l.stars ? `<span class="j-stars" aria-label="${l.stars} von 3 Sternen">${'⭐'.repeat(l.stars)}${'☆'.repeat(3 - l.stars)}</span>` : `<span class="j-meta">${l.tasks} Aufgaben</span>`}
+            </button>`;
+  }).join('')}</div>`;
+      }).join('');
+    }
+
+    async function load() {
+      $('#error').textContent = '';
+      try { data = await api('/api/journey'); render(); } catch (err) { $('#error').textContent = err.message; }
+    }
+
+    // ---------- Lektion ----------
+    const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+    let lesson = null;   // { id, title, queue: [...], total, done, mistakes }
+
+    async function openLesson(id) {
+      $('#error').textContent = '';
+      try {
+        const l = await api(`/api/journey/lessons/${id}`);
+        lesson = { id: l.id, queue: l.tasks.map((t, i) => ({ ...t, n: i })), total: l.tasks.length, done: 0, mistakes: 0 };
+        $('#player').hidden = false;
+        document.body.style.overflow = 'hidden';
+        nextTask();
+      } catch (err) { $('#error').textContent = err.message; }
+    }
+
+    function closePlayer() {
+      $('#player').hidden = true;
+      document.body.style.overflow = '';
+      lesson = null;
+    }
+
+    function nextTask() {
+      if (!lesson.queue.length) return finish();
+      const t = lesson.queue[0];
+      const multi = t.correct.length > 1;
+      const order = shuffle(t.answers.map((a, i) => i));
+      let picked = new Set();
+      let checked = false;
+      $('#player').innerHTML = `
+        <div class="p-bar"><button type="button" class="p-close" id="p-close" aria-label="Lektion verlassen">✕</button><div class="p-progress"><span style="width:${Math.round((lesson.done / lesson.total) * 100)}%"></span></div></div>
+        <div class="p-body">
+          <div class="p-q">${escapeHtml(t.text)}</div>
+          <div class="p-hint">${multi ? 'Mehrere Antworten sind richtig.' : 'Wähle die richtige Antwort.'}</div>
+          <div id="p-answers">${order.map((i) => `<button type="button" class="p-ans" data-i="${i}">${escapeHtml(t.answers[i])}</button>`).join('')}</div>
+        </div>
+        <div class="p-foot" id="p-foot"><div class="p-foot-in"><p class="p-msg" id="p-msg"></p><button type="button" class="primary p-go" id="p-go" disabled>Prüfen</button></div></div>`;
+      $('#p-close').onclick = () => { if (confirm('Lektion verlassen? Der Fortschritt dieser Lektion geht verloren.')) closePlayer(); };
+      $('#p-answers').onclick = (e) => {
+        const b = e.target.closest('.p-ans');
+        if (!b || checked) return;
+        const i = Number(b.dataset.i);
+        if (multi) { if (picked.has(i)) picked.delete(i); else picked.add(i); } else picked = new Set([i]);
+        document.querySelectorAll('.p-ans').forEach((x) => x.classList.toggle('sel', picked.has(Number(x.dataset.i))));
+        $('#p-go').disabled = picked.size === 0;
+      };
+      $('#p-go').onclick = () => {
+        if (!checked) {
+          checked = true;
+          const ok = picked.size === t.correct.length && t.correct.every((i) => picked.has(i));
+          document.querySelectorAll('.p-ans').forEach((x) => {
+            const i = Number(x.dataset.i);
+            x.disabled = true;
+            x.classList.remove('sel');
+            if (t.correct.includes(i)) x.classList.add('right');
+            else if (picked.has(i)) x.classList.add('wrong');
+          });
+          $('#p-foot').className = `p-foot ${ok ? 'right' : 'wrong'}`;
+          $('#p-msg').textContent = ok ? ['Richtig!', 'Stark!', 'Genau!', 'Super!'][Math.floor(Math.random() * 4)] : 'Leider falsch – die Aufgabe kommt später nochmal.';
+          $('#p-go').textContent = 'Weiter';
+          lesson.queue.shift();
+          if (ok) lesson.done += 1;
+          else { lesson.mistakes += 1; lesson.queue.push(t); }   // falsch: ans Ende der Lektion
+          return;
+        }
+        nextTask();
+      };
+    }
+
+    async function finish() {
+      $('#player').innerHTML = '<div class="p-body"><p class="muted" style="text-align:center;margin-top:3rem">Speichere …</p></div>';
+      try {
+        const r = await api(`/api/journey/lessons/${lesson.id}/complete`, { method: 'POST', body: { mistakes: lesson.mistakes } });
+        $('#player').innerHTML = `
+          <div class="p-body"><div class="p-result">
+            <div class="big">${'⭐'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div>
+            <h2>Lektion geschafft!</h2>
+            <p class="muted">${lesson.mistakes === 0 ? 'Fehlerfrei!' : `${lesson.mistakes} Fehler`}</p>
+            <div class="p-streak">🔥 ${days(r.streak.current)}${r.newDay ? ' – heute dazugekommen!' : ''}</div>
+            ${r.earnedFreeze ? '<p class="j-note good">❄️ Du hast einen neuen Serien-Freeze verdient!</p>' : ''}
+          </div></div>
+          <div class="p-foot"><div class="p-foot-in"><button type="button" class="primary p-go" id="p-done">Weiter</button></div></div>`;
+        $('#p-done').onclick = () => { closePlayer(); load(); };
+      } catch (err) {
+        $('#player').innerHTML = `<div class="p-body"><p class="error">${escapeHtml(err.message)}</p><button type="button" class="p-go" id="p-retry">Nochmal versuchen</button></div>`;
+        $('#p-retry').onclick = finish;
+      }
+    }
+
+    $('#journey').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lesson]');
+      if (b && !b.disabled) openLesson(b.dataset.lesson);
+    });
+
+    requireLogin().then((me) => {
+      mountNav('home', me);
+      load();
+    });
+  </script>
+</body>
+</html>

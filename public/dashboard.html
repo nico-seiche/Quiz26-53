@@ -54,6 +54,7 @@
 
     <h2 class="tiles-head">📚 Bereiche</h2>
     <div class="app-tiles">
+      <a class="app-tile" href="/journey" id="journey-tile" hidden><span class="at-ico" aria-hidden="true">🗺️</span><strong>Reise</strong><small>Lektionen &amp; Serie</small></a>
       <a class="app-tile" href="/learnworld"><span class="at-ico" aria-hidden="true">🎓</span><strong>Learnworld</strong><small>Rechtsfächer &amp; Unterlagen</small></a>
       <a class="app-tile" href="/gesetze"><span class="at-ico" aria-hidden="true">⚖️</span><strong>Gesetze</strong><small>Paragraphen lesen</small></a>
       <a class="app-tile" href="/slides"><span class="at-ico" aria-hidden="true">🎞️</span><strong>Präsentationen</strong><small>Meine Folien</small></a>
@@ -126,6 +127,7 @@
     requireLogin().then((me) => {
       $('#hello-name').textContent = me.username;
       mountNav('home', me);
+      if (String(me.username).toLowerCase() === 'nico') $('#journey-tile').hidden = false;   // Reise: vorerst nur für Nico
       if (me.battleInvites) { $('#battle-banner').hidden = false; $('#battle-banner').textContent = `⚔️ ${me.battleInvites === 1 ? 'Du wurdest' : me.battleInvites + ' Herausforderungen:'} zu einem Battle herausgefordert – jetzt ansehen →`; }
       showLevel(me, 0);
       loadOverview(me);
